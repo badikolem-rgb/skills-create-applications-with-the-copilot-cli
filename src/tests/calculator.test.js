@@ -1,4 +1,4 @@
-const { add, subtract, multiply, divide, calculate } = require('../calculator');
+const { add, subtract, multiply, divide, mod, pow, sqrt, calculate } = require('../calculator');
 
 describe('Calculator functions', () => {
   describe('addition', () => {
