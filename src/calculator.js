@@ -6,6 +6,9 @@
 //  - subtraction: - or sub
 //  - multiplication: × or x or * or mul
 //  - division: ÷ or / or div
+//  - modulo: % or mod
+//  - exponentiation: ^ or pow
+//  - square root: sqrt or √ (unary)
 
 'use strict';
 
@@ -32,19 +35,43 @@ function divide(a, b) {
   return a / b;
 }
 
+function mod(a, b) {
+  if (b === 0) throw new Error('Modulo by zero');
+  return a % b;
+}
+
+function pow(a, b) {
+  return Math.pow(a, b);
+}
+
+function sqrt(a) {
+  if (a < 0) throw new Error('Square root of negative number');
+  return Math.sqrt(a);
+}
+
 function normalizeOp(op) {
   if (!op) return null;
   const o = String(op).trim().toLowerCase();
   if (['+', 'add', 'plus'].includes(o)) return 'add';
   if (['-', 'sub', 'subtract', 'minus'].includes(o)) return 'sub';
   if (['*', 'x', '×', 'mul', 'multiply'].includes(o)) return 'mul';
-  if(['/', '÷', 'div', 'divide'].includes(o)) return 'div';
+  if (['/', '÷', 'div', 'divide'].includes(o)) return 'div';
+  if (['%', 'mod', 'modulo', 'remainder'].includes(o)) return 'mod';
+  if (['^', 'pow', 'power', 'exponent', 'exp'].includes(o)) return 'pow';
+  if (['sqrt', '√', 'root'].includes(o)) return 'sqrt';
   return null;
 }
 
 function calculate(op, aRaw, bRaw) {
   const opNorm = normalizeOp(op);
   if (!opNorm) throw new Error(`Unsupported operation: ${op}`);
+
+  if (opNorm === 'sqrt') {
+    // unary
+    const a = toNumber(aRaw);
+    return sqrt(a);
+  }
+
   const a = toNumber(aRaw);
   const b = toNumber(bRaw);
   switch (opNorm) {
@@ -52,6 +79,8 @@ function calculate(op, aRaw, bRaw) {
     case 'sub': return subtract(a, b);
     case 'mul': return multiply(a, b);
     case 'div': return divide(a, b);
+    case 'mod': return mod(a, b);
+    case 'pow': return pow(a, b);
     default: throw new Error(`Unsupported normalized operation: ${opNorm}`);
   }
 }
@@ -59,36 +88,62 @@ function calculate(op, aRaw, bRaw) {
 // CLI entry
 if (require.main === module) {
   const argv = process.argv.slice(2);
-  // Usage:
+  // Usage examples:
   //  node src/calculator.js add 2 3
   //  node src/calculator.js + 2 3
-  //  node src/calculator.js "2 + 3"   (simple expression support)
+  //  node src/calculator.js "2 + 3"
+  //  node src/calculator.js sqrt 9
+  //  node src/calculator.js "√16"
 
   if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) {
-    console.log('Usage: calculator.js <operation> <a> <b>');
-    console.log('Operations: +, add, -, sub, ×, x, *, mul, /, ÷, div');
+    console.log('Usage: calculator.js <operation> <a> <b?>');
+    console.log('Operations: +, add, -, sub, ×, x, *, mul, /, ÷, div, %, mod, ^, pow, sqrt');
     console.log('Examples:');
     console.log('  calculator.js add 2 3');
     console.log('  calculator.js × 6 7');
     console.log('  calculator.js "2 + 3"');
+    console.log('  calculator.js sqrt 9');
     process.exit(0);
   }
 
   try {
-    // If single argument like "2 + 3", attempt to parse
+    // If single argument like "2 + 3" or "√16", attempt to parse
     if (argv.length === 1) {
-      const expr = argv[0].replace(/×/g, '*').replace(/÷/g, '/');
-      // very simple expression parse: number op number
-      const m = expr.match(/^\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*([+\-*/x×÷])\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*$/i);
-      if (!m) throw new Error('Expression not understood. Use: "2 + 3" or separate args');
-      const a = m[1];
-      const opSym = m[2];
-      const b = m[3];
-      const result = calculate(opSym, a, b);
+      let expr = argv[0];
+      expr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/√/g, 'sqrt ');
+      // simple binary expression: number op number
+      const m = expr.match(/^\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*([+\-*/x×÷%^])\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*$/i);
+      if (m) {
+        const a = m[1];
+        const opSym = m[2];
+        const b = m[3];
+        const result = calculate(opSym, a, b);
+        console.log(result);
+        process.exit(0);
+      }
+
+      // unary sqrt like "sqrt 16" (or after replacement, "sqrt 16")
+      const m2 = expr.match(/^\s*(sqrt)\s+([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*$/i);
+      if (m2) {
+        const opSym = m2[1];
+        const a = m2[2];
+        const result = calculate(opSym, a);
+        console.log(result);
+        process.exit(0);
+      }
+
+      throw new Error('Expression not understood. Use: "2 + 3", "sqrt 9", or separate args');
+    }
+
+    // If two args: unary op (e.g., sqrt 9)
+    if (argv.length === 2) {
+      const [op, a] = argv;
+      const result = calculate(op, a);
       console.log(result);
       process.exit(0);
     }
 
+    // three or more args: binary op with op, a, b
     if (argv.length >= 3) {
       const [op, a, b] = argv;
       const result = calculate(op, a, b);
@@ -103,4 +158,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { add, subtract, multiply, divide, calculate };
+module.exports = { add, subtract, multiply, divide, mod, pow, sqrt, calculate };
