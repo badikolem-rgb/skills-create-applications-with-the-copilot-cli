@@ -71,3 +71,55 @@ describe('Calculator functions', () => {
     });
   });
 });
+
+// Extended operations tests
+describe('extended operations', () => {
+  describe('modulo', () => {
+    test('5 % 2 === 1', () => {
+      expect(mod(5,2)).toBe(1);
+    });
+
+    test('modulo by zero throws', () => {
+      expect(() => mod(5,0)).toThrow(/Modulo by zero/);
+    });
+  });
+
+  describe('power / exponentiation', () => {
+    test('2 ^ 3 === 8', () => {
+      expect(pow(2,3)).toBe(8);
+    });
+
+    test('fractional exponent', () => {
+      expect(pow(9, 0.5)).toBeCloseTo(3);
+    });
+  });
+
+  describe('square root', () => {
+    test('sqrt 16 === 4', () => {
+      expect(sqrt(16)).toBe(4);
+    });
+
+    test('sqrt negative throws', () => {
+      expect(() => sqrt(-9)).toThrow(/Square root of negative number/);
+    });
+  });
+
+  describe('calculate integrations for extended ops', () => {
+    test('calculate mod with % symbol', () => {
+      expect(calculate('%','5','2')).toBe(1);
+    });
+
+    test('calculate pow with ^', () => {
+      expect(calculate('^','2','3')).toBe(8);
+    });
+
+    test('calculate sqrt unary', () => {
+      expect(calculate('sqrt','16')).toBe(4);
+    });
+
+    test('calculate sqrt symbol √ via expression parsing', () => {
+      // CLI-level parsing already translates √ to 'sqrt ' before calculate; test calculate directly
+      expect(() => calculate('sqrt','-1')).toThrow(/Square root of negative number/);
+    });
+  });
+});
